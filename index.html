@@ -76,6 +76,11 @@ details ul{margin:6px 0 0;padding-left:20px}
 #win .box{background:var(--snow);border:5px solid var(--choco);box-shadow:8px 8px 0 var(--honey);padding:22px;text-align:center;max-width:380px}
 #win .sp{width:96px;height:96px;margin:0 auto 12px;display:flex}
 #win p{font-size:14px;line-height:1.6}
+#scene{position:fixed;inset:0;z-index:9;background:rgba(59,35,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;cursor:pointer}
+.sbox{position:relative;width:min(94vw,720px);border:5px solid var(--choco);box-shadow:8px 8px 0 var(--caramel);background:#cfe8f5}
+#sc{display:block;width:100%;height:auto;image-rendering:pixelated}
+#bubble{position:absolute;left:50%;top:5%;background:#fff;border:3px solid var(--choco);padding:8px 10px;font-family:var(--pix);font-size:clamp(9px,2.6vw,15px);color:var(--choco);animation:shake .25s infinite}
+@keyframes shake{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 footer{text-align:center;font-size:11px;color:var(--brown);padding:8px 12px 28px}
 .themes{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .themes a{font-family:var(--pix);font-size:10px;color:#fff;text-decoration:none;border:3px solid #fff;padding:8px 10px;line-height:1.4}
@@ -154,6 +159,8 @@ footer{text-align:center;font-size:11px;color:var(--brown);padding:8px 12px 28px
     <button class="btn" id="btnWinMenu">Menu</button>
   </div>
 </div>
+
+<div id="scene" class="hidden"><div class="sbox"><canvas id="sc" width="120" height="70"></canvas><div id="bubble" class="hidden">HA HA HA!</div></div></div>
 
 <footer>Muzyka i dźwięki generowane w przeglądarce (Web Audio). Brak bazy danych, rekordy zapisują się tylko u Ciebie.</footer>
 
@@ -311,6 +318,9 @@ function sfx(name){
     x:[[220,0,.09]],
     link:[[523,0,.08],[784,.08,.12]],
     unlink:[[330,0,.1]],
+    toot:[[110,0,.07],[98,.07,.07],[104,.14,.09],[88,.24,.08],[96,.32,.14]],
+    laugh:[[523,0,.07],[440,.11,.07],[523,.22,.07],[440,.33,.07],[523,.44,.07],[440,.55,.1]],
+    thumb:[[784,0,.08],[1047,.09,.16]],
     win:[[523,0,.12],[659,.12,.12],[784,.24,.12],[1047,.36,.3],[784,.66,.1],[1047,.76,.4]]
   }[name]||[];
   seq.forEach(([f,o,du])=>tone(f,t+o,du,'square',.12,d));
@@ -464,6 +474,85 @@ function render(){
   });
   if(ev.win&&!won) finish();
 }
+function bearScene(done){
+  const W=120,H=70,GY=60,OUT='#3b2314',FUR='#8a5a2b',DARK='#6b4423',LIGHT='#d9b382';
+  const cv=$('sc'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+  const sc=$('scene'),bub=$('bubble');sc.classList.remove('hidden');bub.classList.add('hidden');
+  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
+  const parts=[];let tootDone=false,laughDone=false,thumbDone=false,lastEmit=0,lastT=0,finished=false;
+  const TOTAL=6600;
+  function background(){
+    R(0,0,W,H,'#cfe8f5');
+    R(92,6,8,8,'#ffe27a');R(91,8,10,4,'#ffe27a');R(94,5,4,10,'#ffe27a');
+    [[20,10],[60,16],[78,6]].forEach(([x,y])=>{R(x,y,14,3,'#fff');R(x+3,y-2,8,2,'#fff');});
+    R(0,GY,W,H-GY,'#6aa84f');R(0,GY,W,2,'#3f7a2d');R(0,GY+5,W,H-GY-5,'#5a9642');
+    for(let i=0;i<W;i+=7){R(i,GY+3,1,2,'#3f7a2d');R(i+3,GY+7,1,2,'#4a8a38');}
+  }
+  function cave(){
+    const cx=16;
+    for(let dy=0;dy<26;dy++){const half=Math.round(20*Math.sqrt(1-(dy/26)**2));R(cx-half,GY-dy,half*2,1,(dy%4<2)?'#8a8076':'#766c63');}
+    for(let dy=0;dy<12;dy++){const half=Math.round(9*Math.sqrt(1-(dy/12)**2));R(cx-half,GY-dy,half*2,1,'#1a1410');}
+    [[4,GY-8],[28,GY-6],[12,GY-20],[22,GY-16]].forEach(([x,y])=>R(x,y,3,2,'#9c9288'));
+  }
+  function bear(x,Y,o){
+    const f=o.step?1:0;
+    const boxes=[
+      [x+3+f,Y-6,4,6,DARK],[x+13-f,Y-6,4,6,DARK],
+      [x-1,Y-14,3,3,DARK],
+      [x+1,Y-17,18,12,FUR],
+      [x+15,Y-24,11,10,FUR],
+      [x+16,Y-27,3,3,DARK],[x+22,Y-27,3,3,DARK],
+      [x+23,Y-20,5,5,LIGHT]
+    ];
+    if(o.thumb){boxes.push([x+16,Y-11,11,3,DARK],[x+27,Y-12,5,5,FUR],[x+29,Y-17,2,5,FUR]);}
+    else boxes.push([x+12,Y-12,4,6,DARK]);
+    g.globalAlpha=o.alpha;
+    boxes.forEach(([a,b,w,h])=>R(a-1,b-1,w+2,h+2,OUT));
+    boxes.forEach(([a,b,w,h,c])=>R(a,b,w,h,c));
+    R(x+6,Y-11,8,5,LIGHT);R(x+17,Y-26,1,1,'#e8a0a0');R(x+23,Y-26,1,1,'#e8a0a0');
+    R(x+26,Y-20,2,2,OUT);
+    if(o.laugh){
+      R(x+20,Y-22,3,1,OUT);R(x+19,Y-21,1,1,OUT);R(x+23,Y-21,1,1,OUT);
+      R(x+23,Y-16,5,o.mouth?3:1,'#7a1f1f');if(o.mouth)R(x+24,Y-14,3,1,'#e86a6a');
+      R(x+19,Y-19,1,2,'#5ab4ff');
+    }else R(x+21,Y-22,1,2,OUT);
+    g.globalAlpha=1;
+  }
+  function gas(now){
+    if(now-lastEmit>85){
+      parts.push({x:-2+Math.random()*2,y:0,vx:-.012-Math.random()*.02,vy:-.012-Math.random()*.012,l:0,seed:Math.random()});
+      lastEmit=now;
+    }
+  }
+  const t0=performance.now();
+  sc.onclick=()=>{ if(!finished) tEnd=0; };
+  let tEnd=TOTAL;
+  function frame(now){
+    const t=now-t0,dt=Math.min(50,now-lastT);lastT=now;
+    background();cave();
+    const walk=Math.min(1,t/1800);
+    const bx=6+58*walk;
+    const laughing=t>1900,thumb=t>2700;
+    const bob=laughing?Math.round(Math.sin(t/55)):0;
+    const o={alpha:Math.min(1,t/500),step:walk<1&&Math.floor(t/140)%2===0,laugh:laughing,mouth:Math.floor(t/110)%2===0,thumb};
+    if(laughing&&!tootDone){tootDone=true;sfx('toot');bub.classList.remove('hidden');}
+    if(t>2200&&!laughDone){laughDone=true;sfx('laugh');}
+    if(thumb&&!thumbDone){thumbDone=true;sfx('thumb');}
+    bear(bx,GY-bob,o);
+    if(laughing)gas(now);
+    for(let i=parts.length-1;i>=0;i--){
+      const q=parts[i];q.l+=dt/2200;q.x+=q.vx*dt;q.y+=q.vy*dt;
+      if(q.l>=1){parts.splice(i,1);continue;}
+      const size=2+Math.floor(q.l*6),px=bx-1+q.x,py=GY-10+q.y;
+      g.globalAlpha=.65*(1-q.l);
+      R(px-size,py-size,size,size,q.seed>.5?'#8fd14f':'#6fbf3a');
+      g.globalAlpha=1;
+    }
+    if(t<tEnd)requestAnimationFrame(frame);
+    else{finished=true;sc.classList.add('hidden');bub.classList.add('hidden');done();}
+  }
+  requestAnimationFrame(frame);
+}
 function finish(){
   won=true;clearInterval(timerId);
   const secs=Math.max(1,Math.floor((Date.now()-t0)/1000));
@@ -472,7 +561,7 @@ function finish(){
   else msg+=' Rekord: '+fmt(best)+'.';
   $('bestNow').textContent=fmt(Math.min(best||secs,secs));
   $('winText').textContent=msg;refreshBest();
-  sfx('win');setTimeout(()=>$('win').classList.remove('hidden'),500);
+  sfx('win');bearScene(()=>$('win').classList.remove('hidden'));
 }
 
 function click(i,rightClick){
