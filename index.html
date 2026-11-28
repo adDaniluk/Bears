@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Misie w Parach – gra logiczna</title>
+<title>Myszki w Parach – gra logiczna</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 :root{
   --cell:40px; --clue:30px;
-  --cream:#f6efe6; --snow:#ffffff; --choco:#3b2314; --brown:#6b4423; --caramel:#a8703a; --honey:#e0a040;
-  --a:#efe3d0; --b:#e4d3b8; --line:#cdb592; --bad:#d8362f; --ok:#2f8f4e;
+  --cream:#f1ecd2; --snow:#fffdf4; --choco:#3b2314; --brown:#55762f; --caramel:#7ea446; --honey:#e0a040; --berry:#a63d4a;
+  --a:#e9edca; --b:#dde4b6; --line:#b5c28a; --bad:#d8362f; --ok:#2f8f4e;
   --pix:'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
 body{
   background:var(--cream);
-  background-image:linear-gradient(45deg,#efe6d8 25%,transparent 25%,transparent 75%,#efe6d8 75%),
-                   linear-gradient(45deg,#efe6d8 25%,transparent 25%,transparent 75%,#efe6d8 75%);
+  background-image:linear-gradient(45deg,#e8e3c4 25%,transparent 25%,transparent 75%,#e8e3c4 75%),
+                   linear-gradient(45deg,#e8e3c4 25%,transparent 25%,transparent 75%,#e8e3c4 75%);
   background-size:32px 32px;background-position:0 0,16px 16px;
   color:var(--choco);font-family:ui-monospace,Menlo,Consolas,monospace;
   min-height:100vh;
 }
-header{background:var(--choco);color:var(--snow);text-align:center;padding:18px 12px;border-bottom:6px solid var(--caramel)}
+header{background:#2f4a22;color:var(--snow);text-align:center;padding:18px 12px;border-bottom:6px solid var(--berry);background-image:radial-gradient(circle at 12px 12px,#3d6130 4px,transparent 5px);background-size:28px 28px}
 header h1{font-family:var(--pix);font-size:clamp(14px,3.6vw,24px);margin:0 0 8px;line-height:1.4;letter-spacing:1px}
-header p{margin:0;font-size:13px;color:#e8d5bb}
+header p{margin:0;font-size:13px;color:#dfe8c2}
 main{max-width:760px;margin:0 auto;padding:16px}
 .panel{background:var(--snow);border:4px solid var(--choco);box-shadow:6px 6px 0 var(--caramel);padding:16px;margin-bottom:18px}
 .hidden{display:none!important}
@@ -73,33 +73,37 @@ summary{font-family:var(--pix);font-size:11px;cursor:pointer;margin-bottom:8px}
 details ul{margin:6px 0 0;padding-left:20px}
 
 #win{position:fixed;inset:0;background:rgba(59,35,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
-#win .box{background:var(--snow);border:5px solid var(--choco);box-shadow:8px 8px 0 var(--honey);padding:22px;text-align:center;max-width:380px}
+#win .box{background:var(--snow);border:5px solid var(--choco);box-shadow:8px 8px 0 var(--berry);padding:22px;text-align:center;max-width:380px}
 #win .sp{width:96px;height:96px;margin:0 auto 12px;display:flex}
 #win p{font-size:14px;line-height:1.6}
-footer{text-align:center;font-size:11px;color:var(--brown);padding:8px 12px 28px}
+.hidden{display:none!important}
+#fly{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}
+#flySvg{position:absolute;inset:0;width:100%;height:100%}
+#flyMouse{position:absolute;width:84px;height:119px;transform-origin:50% 0;background-image:var(--img-fly)}
+footer{text-align:center;font-size:11px;color:#55762f;padding:8px 12px 28px}
 </style>
 </head>
 <body>
 <header>
-  <h1>MISIE W PARACH</h1>
-  <p>Każdy brązowy miś potrzebuje swojego białego kompana.</p>
+  <h1>MYSZKI W PARACH</h1>
+  <p>Każda brązowa myszka ma w żywopłocie swoją białą przyjaciółkę.</p>
 </header>
 
 <main>
   <section id="menu" class="panel">
     <h2>Wybierz poziom trudności</h2>
     <div class="levels">
-      <button class="lvl" data-level="easy"><span class="sp brownIcon"></span><span><b>ŁATWY: Miś Uszatek</b><small>Plansza 6 × 6</small><span class="best" data-best="6"></span></span></button>
-      <button class="lvl" data-level="medium"><span class="sp brownIcon"></span><span><b>ŚREDNI: Grizzly</b><small>Plansza 10 × 10</small><span class="best" data-best="10"></span></span></button>
-      <button class="lvl" data-level="hard"><span class="sp whiteIcon"></span><span><b>TRUDNY: Biały Król Arktyki</b><small>Plansza 12 × 12</small><span class="best" data-best="12"></span></span></button>
+      <button class="lvl" data-level="easy"><span class="sp brownIcon"></span><span><b>ŁATWY: Polna Myszka</b><small>Plansza 6 × 6</small><span class="best" data-best="6"></span></span></button>
+      <button class="lvl" data-level="medium"><span class="sp brownIcon"></span><span><b>ŚREDNI: Mysz Zbieraczka</b><small>Plansza 10 × 10</small><span class="best" data-best="10"></span></span></button>
+      <button class="lvl" data-level="hard"><span class="sp whiteIcon"></span><span><b>TRUDNY: Królowa Żywopłotu</b><small>Plansza 12 × 12</small><span class="best" data-best="12"></span></span></button>
     </div>
     <details style="margin-top:18px" open>
       <summary>ZASADY</summary>
       <ul>
-        <li>Na starcie widzisz wszystkie brązowe misie.</li>
-        <li>Obok <b>każdego</b> brązowego misia (góra, dół, lewo, prawo) musi stać dokładnie jeden biały miś i są one połączone w parę.</li>
-        <li>Białe misie nie mogą się ze sobą stykać, także rogami.</li>
-        <li>Liczby przy wierszach i kolumnach mówią, ile w nich jest białych misiów.</li>
+        <li>Na starcie widzisz wszystkie brązowe myszki.</li>
+        <li>Obok <b>każdej</b> brązowej myszki (góra, dół, lewo, prawo) musi siedzieć dokładnie jedna biała myszka i razem tworzą parę.</li>
+        <li>Białe myszki nie mogą się ze sobą stykać, także rogami.</li>
+        <li>Liczby przy wierszach i kolumnach mówią, ile w nich jest białych myszek.</li>
         <li>Pole, na którym na pewno nic nie ma, oznacz krzyżykiem X.</li>
         <li>Każda łamigłówka ma dokładnie jedno rozwiązanie.</li>
       </ul>
@@ -126,7 +130,7 @@ footer{text-align:center;font-size:11px;color:var(--brown);padding:8px 12px 28px
 
     <div id="msg"></div>
     <div class="tools" style="justify-content:center">
-      <button class="btn on" data-tool="bear">Biały miś</button>
+      <button class="btn on" data-tool="bear">Biała myszka</button>
       <button class="btn" data-tool="x">Pole X</button>
       <button class="btn" data-tool="link">Połącz</button>
     </div>
@@ -136,7 +140,7 @@ footer{text-align:center;font-size:11px;color:var(--brown);padding:8px 12px 28px
       <button class="btn" id="btnMenu">Menu</button>
     </div>
     <p class="hint">Wybierz narzędzie i klikaj pola. Prawy przycisk myszy to szybki krzyżyk X.<br>
-    Biały miś stojący obok jednego brązowego łączy się z nim sam. Gdy ma kilku sąsiadów (znak „?"), użyj <b>Połącz</b>: kliknij białego, potem jego brązowego.</p>
+    Gdy biała myszka ma kilku sąsiadów, gra zapyta, do której brązowej należy: kliknij migającą brązową. Narzędziem <b>Połącz</b> poprawisz parę ręcznie.</p>
   </section>
 </main>
 
@@ -149,6 +153,8 @@ footer{text-align:center;font-size:11px;color:var(--brown);padding:8px 12px 28px
     <button class="btn" id="btnWinMenu">Menu</button>
   </div>
 </div>
+
+<div id="fly" class="hidden"><svg id="flySvg" xmlns="http://www.w3.org/2000/svg"><path id="vine" fill="none" stroke="#3f6a26" stroke-width="7" stroke-linecap="round"/><path id="vine2" fill="none" stroke="#86b84e" stroke-width="2" stroke-dasharray="7 9" stroke-linecap="round"/><g id="leaves"></g></svg><div id="flyMouse" class="sp"></div></div>
 
 <footer>Muzyka i dźwięki generowane w przeglądarce (Web Audio). Brak bazy danych, rekordy zapisują się tylko u Ciebie.</footer>
 
@@ -233,34 +239,43 @@ function generate(n,budgetMs){
 //GEN-END
 
 /* ================= SPRITY ================= */
-const BEAR=[
-"..OOO..OOO..",
-".OIIIOOIIIO.",
-".OIIBBBBIIO.",
-"OOBBBBBBBBOO",
-"OBBBBBBBBBBO",
-"OBBEBBBBEBBO",
-"OBBBBBBBBBBO",
-"OBBBLLLLBBBO",
-"OBBLLNNLLBBO",
-".OBLLLLLLBO.",
-".OOBBBBBBOO.",
-"..OOOOOOOO.."];
+const MOUSE=[
+"..OOOO..OOOO..",
+".OPPPPOOPPPPO.",
+".OPPPPBBPPPPO.",
+".OOPPBBBBPPOO.",
+"..OBBBBBBBBO..",
+".OBBBBBBBBBBO.",
+".OBBEBBBBEBBO.",
+"WOBBBBBBBBBBOW",
+".OBBBLLLLBBBO.",
+"WOBBLLNNLLBBOW",
+".OBBLLLLLLBBO.",
+"..OSSSSSSSSO..",
+"...OOOOOOOO...",
+".............."];
+const ARMS=[
+"O............O",
+"OB..........BO",
+".OB........BO.",
+"..OB......BO.."];
 const PAL={
-  brown:{O:'#3b2314',B:'#8a5a2b',L:'#d9b382',E:'#1a1008',N:'#1a1008',I:'#c98f5a'},
-  white:{O:'#566a82',B:'#f4f8fc',L:'#c9d8e6',E:'#1a1a2a',N:'#1a1a2a',I:'#f2b8c6'}
+  brown:{O:'#3b2314',B:'#9a6a3a',L:'#e6c996',P:'#e9a7a0',E:'#1a1008',N:'#2a1a10',W:'#6b4a2a',S:'#5b8a3c'},
+  white:{O:'#5a6b78',B:'#fbfbf6',L:'#e3e8ea',P:'#f4b6c0',E:'#1a1a2a',N:'#e58a98',W:'#8896a2',S:'#c8453f'}
 };
-function sprite(kind){
-  const c=document.createElement('canvas');c.width=12;c.height=12;
+function sprite(kind,rows){
+  rows=rows||MOUSE;
+  const c=document.createElement('canvas');c.width=14;c.height=rows.length;
   const g=c.getContext('2d');
-  BEAR.forEach((row,y)=>[...row].forEach((ch,x)=>{
+  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{
     if(ch==='.')return;g.fillStyle=PAL[kind][ch];g.fillRect(x,y,1,1);
   }));
   return 'url('+c.toDataURL()+')';
 }
-const IMG={brown:sprite('brown'),white:sprite('white')};
+const IMG={brown:sprite('brown'),white:sprite('white'),fly:sprite('brown',ARMS.concat(MOUSE.slice(0,13)))};
 document.documentElement.style.setProperty('--img-brown',IMG.brown);
 document.documentElement.style.setProperty('--img-white',IMG.white);
+document.documentElement.style.setProperty('--img-fly',IMG.fly);
 document.querySelectorAll('.brownIcon').forEach(e=>e.style.backgroundImage=IMG.brown);
 document.querySelectorAll('.whiteIcon').forEach(e=>e.style.backgroundImage=IMG.white);
 
@@ -317,9 +332,9 @@ document.addEventListener('visibilitychange',()=>{
 /* ================= GRA ================= */
 const $=id=>document.getElementById(id);
 const LEVELS={
-  easy:{n:6,name:'ŁATWY: Miś Uszatek'},
-  medium:{n:10,name:'ŚREDNI: Grizzly'},
-  hard:{n:12,name:'TRUDNY: Biały Król Arktyki'}
+  easy:{n:6,name:'ŁATWY: Polna Myszka'},
+  medium:{n:10,name:'ŚREDNI: Mysz Zbieraczka'},
+  hard:{n:12,name:'TRUDNY: Królowa Żywopłotu'}
 };
 let level='easy',N=6,puzzle,isTree,state,wLink,tLink,tool='bear',sel=null,won=false,t0=0,timerId=null;
 
@@ -438,7 +453,7 @@ function render(){
     }
     board.appendChild(d);
   }
-  $('msg').textContent=sel!==null?'Ten biały miś ma kilku sąsiadów. Kliknij migającego brązowego, do którego należy.':'';
+  $('msg').textContent=sel!==null?'Ta myszka ma kilku sąsiadów. Kliknij migającą brązową, do której należy.':'';
   const mk=(el,arr,cnt,vertical)=>{
     el.style[vertical?'gridTemplateRows':'gridTemplateColumns']=`repeat(${N},var(--cell))`;
     el.innerHTML='';
@@ -459,6 +474,26 @@ function render(){
   });
   if(ev.win&&!won) finish();
 }
+function flyAcross(done){
+  const W=window.innerWidth,H=window.innerHeight,svg=$('flySvg');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const d=`M -30 ${H*.12} Q ${W/2} ${H*.66} ${W+30} ${H*.12}`;
+  const vine=$('vine'),vine2=$('vine2');vine.setAttribute('d',d);vine2.setAttribute('d',d);
+  const L=vine.getTotalLength(),lv=$('leaves');lv.innerHTML='';
+  for(let k=1;k<26;k++){
+    const q=vine.getPointAtLength(L*k/26),up=k%2?-1:1;
+    lv.insertAdjacentHTML('beforeend',`<rect x="${q.x-5}" y="${q.y+(up<0?-13:4)}" width="10" height="9" fill="${k%3?'#5d9a3a':'#a63d4a'}" stroke="#2f4a22" stroke-width="2"/>`);
+  }
+  const m=$('flyMouse');$('fly').classList.remove('hidden');
+  const T=4200,t0=performance.now();
+  (function step(now){
+    const p=Math.min(1,(now-t0)/T),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2*1;
+    const pt=vine.getPointAtLength(L*(.02+.96*(p*.7+e*.3)));
+    m.style.left=(pt.x-42)+'px';m.style.top=(pt.y-6)+'px';
+    m.style.transform=`rotate(${Math.sin(now/180)*9}deg)`;
+    if(p<1)requestAnimationFrame(step);else{$('fly').classList.add('hidden');done();}
+  })(t0);
+}
 function finish(){
   won=true;clearInterval(timerId);
   const secs=Math.max(1,Math.floor((Date.now()-t0)/1000));
@@ -467,7 +502,7 @@ function finish(){
   else msg+=' Rekord: '+fmt(best)+'.';
   $('bestNow').textContent=fmt(Math.min(best||secs,secs));
   $('winText').textContent=msg;refreshBest();
-  sfx('win');setTimeout(()=>$('win').classList.remove('hidden'),500);
+  sfx('win');flyAcross(()=>$('win').classList.remove('hidden'));
 }
 
 function click(i,rightClick){
