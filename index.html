@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misie w Parach – gra logiczna</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cell:40px; --clue:30px;
+  --cream:#f6efe6; --snow:#ffffff; --choco:#3b2314; --brown:#6b4423; --caramel:#a8703a; --honey:#e0a040;
+  --a:#efe3d0; --b:#e4d3b8; --line:#cdb592; --bad:#d8362f; --ok:#2f8f4e;
+  --pix:'Press Start 2P',ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--cream);
+  background-image:linear-gradient(45deg,#efe6d8 25%,transparent 25%,transparent 75%,#efe6d8 75%),
+                   linear-gradient(45deg,#efe6d8 25%,transparent 25%,transparent 75%,#efe6d8 75%);
+  background-size:32px 32px;background-position:0 0,16px 16px;
+  color:var(--choco);font-family:ui-monospace,Menlo,Consolas,monospace;
+  min-height:100vh;
+}
+header{background:var(--choco);color:var(--snow);text-align:center;padding:18px 12px;border-bottom:6px solid var(--caramel)}
+header h1{font-family:var(--pix);font-size:clamp(14px,3.6vw,24px);margin:0 0 8px;line-height:1.4;letter-spacing:1px}
+header p{margin:0;font-size:13px;color:#e8d5bb}
+main{max-width:760px;margin:0 auto;padding:16px}
+.panel{background:var(--snow);border:4px solid var(--choco);box-shadow:6px 6px 0 var(--caramel);padding:16px;margin-bottom:18px}
+.hidden{display:none!important}
+h2{font-family:var(--pix);font-size:14px;line-height:1.5;margin:0 0 14px}
+.levels{display:grid;gap:12px}
+.lvl{font:inherit;text-align:left;cursor:pointer;background:var(--a);border:4px solid var(--choco);padding:14px;display:flex;align-items:center;gap:14px;color:var(--choco)}
+.lvl:hover,.lvl:focus-visible{background:var(--honey);outline:none}
+.lvl b{font-family:var(--pix);font-size:13px;display:block;margin-bottom:6px;line-height:1.5}
+.lvl small{font-size:12px}
+.lvl .sp{flex:none;width:48px;height:48px}
+.best{font-size:12px;color:var(--brown);margin-top:4px;display:block}
+
+.sp{background-size:100% 100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar .info{font-family:var(--pix);font-size:11px;line-height:1.7}
+button.btn{font-family:var(--pix);font-size:10px;cursor:pointer;background:var(--brown);color:var(--snow);border:3px solid var(--choco);padding:9px 10px;box-shadow:3px 3px 0 var(--choco)}
+button.btn:hover{background:var(--caramel)}
+button.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--choco)}
+button.btn.on{background:var(--honey);color:var(--choco)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+
+#layout{display:grid;grid-template-columns:var(--clue) auto;grid-template-rows:var(--clue) auto;width:max-content;margin:0 auto;user-select:none;-webkit-user-select:none}
+#colClues{grid-column:2;grid-row:1;display:grid}
+#rowClues{grid-column:1;grid-row:2;display:grid}
+#boardWrap{grid-column:2;grid-row:2;position:relative;border:3px solid var(--choco);background:var(--line)}
+#board{display:grid;touch-action:manipulation}
+.clue{display:flex;align-items:center;justify-content:center;font-family:var(--pix);font-size:calc(var(--cell)*.38);color:var(--choco)}
+.clue.ok{color:var(--ok)}
+.clue.over{color:var(--bad)}
+.cell{width:var(--cell);height:var(--cell);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.cell.a{background:var(--a)} .cell.b{background:var(--b)}
+.cell .sp{width:86%;height:86%}
+.cell .sp.brown{background-image:var(--img-brown)}
+.cell .sp.white{background-image:var(--img-white)}
+.cell .x{font-family:var(--pix);font-size:calc(var(--cell)*.42);color:#9b8466}
+.cell.bad{box-shadow:inset 0 0 0 3px var(--bad);background:#f7d5d2}
+.cell.sel{box-shadow:inset 0 0 0 3px var(--honey);background:#fbe7b8}
+.cell.unl::after{content:'?';position:absolute;right:1px;top:-1px;font-family:var(--pix);font-size:calc(var(--cell)*.28);color:#c0701a}
+#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cell.cand{box-shadow:inset 0 0 0 3px var(--honey);animation:pulse .8s infinite alternate}
+@keyframes pulse{from{background-color:#fbe7b8}to{background-color:#f0b84a}}
+#msg{min-height:34px;margin:10px auto 0;max-width:420px;text-align:center;font-family:var(--pix);font-size:10px;line-height:1.7;color:#c0701a}
+.hint{font-size:12px;line-height:1.6;color:var(--brown);margin-top:12px;text-align:center}
+details{font-size:13px;line-height:1.6}
+summary{font-family:var(--pix);font-size:11px;cursor:pointer;margin-bottom:8px}
+details ul{margin:6px 0 0;padding-left:20px}
+
+#win{position:fixed;inset:0;background:rgba(59,35,20,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#win .box{background:var(--snow);border:5px solid var(--choco);box-shadow:8px 8px 0 var(--honey);padding:22px;text-align:center;max-width:380px}
+#win .sp{width:96px;height:96px;margin:0 auto 12px;display:flex}
+#win p{font-size:14px;line-height:1.6}
+footer{text-align:center;font-size:11px;color:var(--brown);padding:8px 12px 28px}
+</style>
+</head>
+<body>
+<header>
+  <h1>MISIE W PARACH</h1>
+  <p>Każdy brązowy miś potrzebuje swojego białego kompana.</p>
+</header>
+
+<main>
+  <section id="menu" class="panel">
+    <h2>Wybierz poziom trudności</h2>
+    <div class="levels">
+      <button class="lvl" data-level="easy"><span class="sp brownIcon"></span><span><b>ŁATWY: Miś Uszatek</b><small>Plansza 6 × 6</small><span class="best" data-best="6"></span></span></button>
+      <button class="lvl" data-level="medium"><span class="sp brownIcon"></span><span><b>ŚREDNI: Grizzly</b><small>Plansza 10 × 10</small><span class="best" data-best="10"></span></span></button>
+      <button class="lvl" data-level="hard"><span class="sp whiteIcon"></span><span><b>TRUDNY: Biały Król Arktyki</b><small>Plansza 12 × 12</small><span class="best" data-best="12"></span></span></button>
+    </div>
+    <details style="margin-top:18px" open>
+      <summary>ZASADY</summary>
+      <ul>
+        <li>Na starcie widzisz wszystkie brązowe misie.</li>
+        <li>Obok <b>każdego</b> brązowego misia (góra, dół, lewo, prawo) musi stać dokładnie jeden biały miś i są one połączone w parę.</li>
+        <li>Białe misie nie mogą się ze sobą stykać, także rogami.</li>
+        <li>Liczby przy wierszach i kolumnach mówią, ile w nich jest białych misiów.</li>
+        <li>Pole, na którym na pewno nic nie ma, oznacz krzyżykiem X.</li>
+        <li>Każda łamigłówka ma dokładnie jedno rozwiązanie.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="game" class="panel hidden">
+    <div class="bar">
+      <div class="info"><span id="lvlName"></span><br>Czas: <span id="timer">0:00</span> &nbsp; Rekord: <span id="bestNow">-</span></div>
+      <div>
+        <button class="btn" id="btnMusic">Muzyka: wł.</button>
+        <button class="btn" id="btnSfx">Dźwięki: wł.</button>
+      </div>
+    </div>
+
+    <div id="layout">
+      <div id="colClues"></div>
+      <div id="rowClues"></div>
+      <div id="boardWrap">
+        <div id="board"></div>
+        <svg id="links" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+
+    <div id="msg"></div>
+    <div class="tools" style="justify-content:center">
+      <button class="btn on" data-tool="bear">Biały miś</button>
+      <button class="btn" data-tool="x">Pole X</button>
+      <button class="btn" data-tool="link">Połącz</button>
+    </div>
+    <div class="tools" style="justify-content:center;margin-top:0">
+      <button class="btn" id="btnClear">Wyczyść</button>
+      <button class="btn" id="btnNew">Nowa plansza</button>
+      <button class="btn" id="btnMenu">Menu</button>
+    </div>
+    <p class="hint">Wybierz narzędzie i klikaj pola. Prawy przycisk myszy to szybki krzyżyk X.<br>
+    Biały miś stojący obok jednego brązowego łączy się z nim sam. Gdy ma kilku sąsiadów (znak „?"), użyj <b>Połącz</b>: kliknij białego, potem jego brązowego.</p>
+  </section>
+</main>
+
+<div id="win" class="hidden">
+  <div class="box">
+    <div class="sp whiteIcon"></div>
+    <h2>BRAWO!</h2>
+    <p id="winText"></p>
+    <button class="btn" id="btnAgain">Kolejna plansza</button>
+    <button class="btn" id="btnWinMenu">Menu</button>
+  </div>
+</div>
+
+<footer>Muzyka i dźwięki generowane w przeglądarce (Web Audio). Brak bazy danych, rekordy zapisują się tylko u Ciebie.</footer>
+
+<script>
+//GEN-START
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const D4=[[-1,0],[1,0],[0,-1],[0,1]];
+
+// Zwraca liczbę różnych rozwiązań (0,1,2) albo -1 gdy przekroczono limit.
+function countSolutions(n,trees,rowT,colT,nodeLimit){
+  const isTree=new Uint8Array(n*n);
+  trees.forEach(([r,c])=>isTree[r*n+c]=1);
+  const tent=new Uint8Array(n*n), rc=new Int16Array(n), cc=new Int16Array(n);
+  const found=new Set(); let nodes=0, aborted=false;
+  function canPlace(r,c){
+    if(isTree[r*n+c]||rc[r]>=rowT[r]||cc[c]>=colT[c]) return false;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      const rr=r+dr,c2=c+dc;
+      if(rr<0||c2<0||rr>=n||c2>=n) continue;
+      if(tent[rr*n+c2]) return false;
+    }
+    return true;
+  }
+  function rec(i){
+    if(aborted||found.size>1) return;
+    if(++nodes>nodeLimit){aborted=true;return;}
+    if(i===trees.length){
+      for(let k=0;k<n;k++) if(rc[k]!==rowT[k]||cc[k]!==colT[k]) return;
+      found.add(tent.join(''));
+      return;
+    }
+    const [r,c]=trees[i];
+    if(r>=2&&rc[r-2]!==rowT[r-2]) return;
+    for(const [dr,dc] of D4){
+      const rr=r+dr,c2=c+dc;
+      if(rr<0||c2<0||rr>=n||c2>=n) continue;
+      if(!canPlace(rr,c2)) continue;
+      tent[rr*n+c2]=1;rc[rr]++;cc[c2]++;
+      rec(i+1);
+      tent[rr*n+c2]=0;rc[rr]--;cc[c2]--;
+    }
+  }
+  rec(0);
+  return aborted?-1:found.size;
+}
+
+function generate(n,budgetMs){
+  const k=Math.round(n*n*0.2);
+  const start=Date.now(); let last=null;
+  while(true){
+    const cells=[];for(let r=0;r<n;r++)for(let c=0;c<n;c++)cells.push([r,c]);
+    shuffle(cells);
+    const tentGrid=new Uint8Array(n*n), tents=[];
+    for(const [r,c] of cells){
+      if(tents.length>=k) break;
+      let free=true;
+      for(let dr=-1;dr<=1&&free;dr++)for(let dc=-1;dc<=1;dc++){
+        const rr=r+dr,c2=c+dc;
+        if(rr>=0&&c2>=0&&rr<n&&c2<n&&tentGrid[rr*n+c2]){free=false;break;}
+      }
+      if(free){tentGrid[r*n+c]=1;tents.push([r,c]);}
+    }
+    if(tents.length<k) continue;
+    const treeGrid=new Uint8Array(n*n), trees=[]; let ok=true;
+    for(const [r,c] of shuffle(tents.slice())){
+      const opts=D4.map(([dr,dc])=>[r+dr,c+dc]).filter(([rr,c2])=>rr>=0&&c2>=0&&rr<n&&c2<n&&!tentGrid[rr*n+c2]&&!treeGrid[rr*n+c2]);
+      if(!opts.length){ok=false;break;}
+      const [tr,tc]=opts[Math.floor(Math.random()*opts.length)];
+      treeGrid[tr*n+tc]=1;trees.push([tr,tc]);
+    }
+    if(!ok) continue;
+    trees.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const rowT=new Array(n).fill(0), colT=new Array(n).fill(0);
+    tents.forEach(([r,c])=>{rowT[r]++;colT[c]++;});
+    const cand={n,trees,rowT,colT,unique:false};
+    last=cand;
+    const res=countSolutions(n,trees,rowT,colT,150000);
+    if(res===1){cand.unique=true;return cand;}
+    if(Date.now()-start>budgetMs) return last;
+  }
+}
+//GEN-END
+
+/* ================= SPRITY ================= */
+const BEAR=[
+"..OOO..OOO..",
+".OIIIOOIIIO.",
+".OIIBBBBIIO.",
+"OOBBBBBBBBOO",
+"OBBBBBBBBBBO",
+"OBBEBBBBEBBO",
+"OBBBBBBBBBBO",
+"OBBBLLLLBBBO",
+"OBBLLNNLLBBO",
+".OBLLLLLLBO.",
+".OOBBBBBBOO.",
+"..OOOOOOOO.."];
+const PAL={
+  brown:{O:'#3b2314',B:'#8a5a2b',L:'#d9b382',E:'#1a1008',N:'#1a1008',I:'#c98f5a'},
+  white:{O:'#566a82',B:'#f4f8fc',L:'#c9d8e6',E:'#1a1a2a',N:'#1a1a2a',I:'#f2b8c6'}
+};
+function sprite(kind){
+  const c=document.createElement('canvas');c.width=12;c.height=12;
+  const g=c.getContext('2d');
+  BEAR.forEach((row,y)=>[...row].forEach((ch,x)=>{
+    if(ch==='.')return;g.fillStyle=PAL[kind][ch];g.fillRect(x,y,1,1);
+  }));
+  return 'url('+c.toDataURL()+')';
+}
+const IMG={brown:sprite('brown'),white:sprite('white')};
+document.documentElement.style.setProperty('--img-brown',IMG.brown);
+document.documentElement.style.setProperty('--img-white',IMG.white);
+document.querySelectorAll('.brownIcon').forEach(e=>e.style.backgroundImage=IMG.brown);
+document.querySelectorAll('.whiteIcon').forEach(e=>e.style.backgroundImage=IMG.white);
+
+/* ================= DŹWIĘK 8-BIT ================= */
+const LEAD=[67,0,64,0,67,0,72,0, 71,0,67,0,64,0,0,0, 65,0,69,0,72,0,69,0, 67,0,64,0,62,0,0,0,
+            69,0,72,0,76,0,72,0, 71,0,67,0,71,0,0,0, 65,0,69,0,72,0,77,0, 76,0,72,0,67,0,0,0];
+const BASS=[48,0,48,0,55,0,55,0, 43,0,43,0,50,0,50,0, 41,0,41,0,48,0,48,0, 43,0,43,0,50,0,43,0,
+            45,0,45,0,52,0,52,0, 43,0,43,0,50,0,50,0, 41,0,41,0,48,0,48,0, 48,0,55,0,48,0,55,0];
+let actx=null,musicGain,sfxGain,musicOn=true,sfxOn=true,nextT=0,step=0,musicTimer=null;
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function initAudio(){
+  if(actx) return;
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+  actx=new AC();
+  musicGain=actx.createGain();musicGain.gain.value=.35;musicGain.connect(actx.destination);
+  sfxGain=actx.createGain();sfxGain.gain.value=.5;sfxGain.connect(actx.destination);
+}
+function tone(f,t,dur,type,vol,dest){
+  const o=actx.createOscillator(),g=actx.createGain();
+  o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.03);
+}
+function sched(){
+  while(nextT<actx.currentTime+.3){
+    const s=step%LEAD.length;
+    if(LEAD[s]) tone(mtof(LEAD[s]),nextT,.2,'square',.07,musicGain);
+    if(BASS[s]) tone(mtof(BASS[s]),nextT,.22,'triangle',.16,musicGain);
+    step++;nextT+=.25;
+  }
+}
+function startMusic(){
+  initAudio(); if(!actx||!musicOn) return;
+  actx.resume(); if(musicTimer) return;
+  nextT=actx.currentTime+.1;musicTimer=setInterval(sched,100);
+}
+function stopMusic(){clearInterval(musicTimer);musicTimer=null;}
+function sfx(name){
+  if(!sfxOn) return; initAudio(); if(!actx) return; actx.resume();
+  const t=actx.currentTime,d=sfxGain;
+  const seq={
+    place:[[660,0,.08],[880,.07,.1]],
+    x:[[220,0,.09]],
+    link:[[523,0,.08],[784,.08,.12]],
+    unlink:[[330,0,.1]],
+    win:[[523,0,.12],[659,.12,.12],[784,.24,.12],[1047,.36,.3],[784,.66,.1],[1047,.76,.4]]
+  }[name]||[];
+  seq.forEach(([f,o,du])=>tone(f,t+o,du,'square',.12,d));
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) stopMusic(); else if(musicOn&&actx&&!document.getElementById('menu').classList.contains('hidden')===false) startMusic();
+});
+
+/* ================= GRA ================= */
+const $=id=>document.getElementById(id);
+const LEVELS={
+  easy:{n:6,name:'ŁATWY: Miś Uszatek'},
+  medium:{n:10,name:'ŚREDNI: Grizzly'},
+  hard:{n:12,name:'TRUDNY: Biały Król Arktyki'}
+};
+let level='easy',N=6,puzzle,isTree,state,wLink,tLink,tool='bear',sel=null,won=false,t0=0,timerId=null;
+
+function loadBest(n){try{return +localStorage.getItem('bears_best_'+n)||0;}catch(e){return 0;}}
+function saveBest(n,s){try{localStorage.setItem('bears_best_'+n,s);}catch(e){}}
+function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function refreshBest(){
+  document.querySelectorAll('[data-best]').forEach(e=>{
+    const b=loadBest(+e.dataset.best);e.textContent=b?'Rekord: '+fmt(b):'';
+  });
+}
+refreshBest();
+
+function fit(){
+  const avail=Math.min(window.innerWidth,760)-32-32;
+  const clue=window.innerWidth<480?22:30;
+  const cell=Math.max(18,Math.min(56,Math.floor((avail-clue-6)/N)));
+  document.documentElement.style.setProperty('--cell',cell+'px');
+  document.documentElement.style.setProperty('--clue',clue+'px');
+}
+window.addEventListener('resize',fit);
+
+function startGame(lv){
+  level=lv;N=LEVELS[lv].n;
+  $('menu').classList.add('hidden');$('game').classList.remove('hidden');$('win').classList.add('hidden');
+  $('lvlName').textContent=LEVELS[lv].name;
+  const b=loadBest(N);$('bestNow').textContent=b?fmt(b):'-';
+  $('board').innerHTML='<div style="padding:30px;font-family:var(--pix);font-size:11px">Losuję planszę...</div>';
+  setTimeout(()=>{
+    puzzle=generate(N,N>=12?2500:1500);
+    isTree=new Uint8Array(N*N);puzzle.trees.forEach(([r,c])=>isTree[r*N+c]=1);
+    resetState();fit();render();startTimer();
+  },30);
+}
+function resetState(){
+  state=new Uint8Array(N*N);wLink=new Map();tLink=new Map();sel=null;won=false;
+}
+function startTimer(){
+  clearInterval(timerId);t0=Date.now();$('timer').textContent='0:00';
+  timerId=setInterval(()=>{if(!won)$('timer').textContent=fmt(Math.floor((Date.now()-t0)/1000));},500);
+}
+const adjTrees=i=>{
+  const r=Math.floor(i/N),c=i%N,out=[];
+  D4.forEach(([dr,dc])=>{const rr=r+dr,c2=c+dc;if(rr>=0&&c2>=0&&rr<N&&c2<N&&isTree[rr*N+c2])out.push(rr*N+c2);});
+  return out;
+};
+function unlinkWhite(w){
+  if(wLink.has(w)){tLink.delete(wLink.get(w));wLink.delete(w);}
+}
+function setLink(w,t){
+  unlinkWhite(w);
+  if(tLink.has(t)){wLink.delete(tLink.get(t));tLink.delete(t);}
+  wLink.set(w,t);tLink.set(t,w);
+}
+function putBear(i){
+  state[i]=2;
+  const free=adjTrees(i).filter(t=>!tLink.has(t));
+  if(free.length===1){setLink(i,free[0]);sfx('link');}
+  else{sfx('place');if(adjTrees(i).length>0)sel=i;}
+}
+function removeBear(i){unlinkWhite(i);state[i]=0;if(sel===i)sel=null;}
+
+function pairUp(whites){
+  if(whites.length!==puzzle.trees.length) return null;
+  const owner=new Map(); // drzewo -> biały miś
+  function aug(w,seen){
+    for(const t of adjTrees(w)){
+      if(seen.has(t)) continue; seen.add(t);
+      if(!owner.has(t)||aug(owner.get(t),seen)){owner.set(t,w);return true;}
+    }
+    return false;
+  }
+  for(const w of whites) if(!aug(w,new Set())) return null;
+  const res=new Map(); owner.forEach((w,t)=>res.set(w,t));
+  return res;
+}
+function evaluate(){
+  const bad=new Set(),rowC=new Array(N).fill(0),colC=new Array(N).fill(0),whites=[];
+  for(let i=0;i<N*N;i++) if(state[i]===2){const r=Math.floor(i/N),c=i%N;whites.push(i);rowC[r]++;colC[c]++;}
+  for(const i of whites){
+    const r=Math.floor(i/N),c=i%N;
+    for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+      if(!dr&&!dc)continue;const rr=r+dr,c2=c+dc;
+      if(rr>=0&&c2>=0&&rr<N&&c2<N&&state[rr*N+c2]===2){bad.add(i);bad.add(rr*N+c2);}
+    }
+  }
+  let win=bad.size===0;
+  for(let k=0;k<N;k++) if(rowC[k]!==puzzle.rowT[k]||colC[k]!==puzzle.colT[k]) win=false;
+  if(win){
+    const allLinked=whites.every(w=>wLink.has(w))&&puzzle.trees.every(([r,c])=>tLink.has(r*N+c));
+    if(!allLinked){
+      // poprawne ułożenie: dopasuj pary automatycznie, jeśli to możliwe
+      const m=pairUp(whites);
+      if(m){wLink=new Map();tLink=new Map();m.forEach((t,w)=>{wLink.set(w,t);tLink.set(t,w);});}
+      else win=false;
+    }
+  }
+  return {bad,rowC,colC,win};
+}
+
+function render(){
+  const ev=evaluate();
+  const board=$('board');
+  board.style.gridTemplateColumns=`repeat(${N},var(--cell))`;
+  board.innerHTML='';
+  for(let i=0;i<N*N;i++){
+    const r=Math.floor(i/N),c=i%N,d=document.createElement('div');
+    d.className='cell '+((r+c)%2?'b':'a');d.dataset.i=i;
+    if(isTree[i]){d.innerHTML='<div class="sp brown"></div>';if(sel!==null&&adjTrees(sel).includes(i))d.classList.add('cand');}
+    else if(state[i]===1) d.innerHTML='<span class="x">✕</span>';
+    else if(state[i]===2){
+      d.innerHTML='<div class="sp white"></div>';
+      if(ev.bad.has(i)) d.classList.add('bad');
+      if(!wLink.has(i)) d.classList.add('unl');
+      if(sel===i) d.classList.add('sel');
+    }
+    board.appendChild(d);
+  }
+  $('msg').textContent=sel!==null?'Ten biały miś ma kilku sąsiadów. Kliknij migającego brązowego, do którego należy.':'';
+  const mk=(el,arr,cnt,vertical)=>{
+    el.style[vertical?'gridTemplateRows':'gridTemplateColumns']=`repeat(${N},var(--cell))`;
+    el.innerHTML='';
+    arr.forEach((v,k)=>{
+      const d=document.createElement('div');d.className='clue'+(cnt[k]===v?' ok':cnt[k]>v?' over':'');
+      d.textContent=v;el.appendChild(d);
+    });
+  };
+  mk($('colClues'),puzzle.colT,ev.colC,false);
+  mk($('rowClues'),puzzle.rowT,ev.rowC,true);
+  // linie połączeń
+  const svg=$('links');svg.setAttribute('viewBox',`0 0 ${N} ${N}`);svg.innerHTML='';
+  wLink.forEach((t,w)=>{
+    const x1=w%N+.5,y1=Math.floor(w/N)+.5,x2=t%N+.5,y2=Math.floor(t/N)+.5;
+    svg.insertAdjacentHTML('beforeend',
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e0a040" stroke-width=".16" stroke-linecap="round"/>`+
+      `<circle cx="${x1}" cy="${y1}" r=".1" fill="#c0701a"/><circle cx="${x2}" cy="${y2}" r=".1" fill="#c0701a"/>`);
+  });
+  if(ev.win&&!won) finish();
+}
+function finish(){
+  won=true;clearInterval(timerId);
+  const secs=Math.max(1,Math.floor((Date.now()-t0)/1000));
+  const best=loadBest(N);let msg='Twój czas: '+fmt(secs)+'.';
+  if(!best||secs<best){saveBest(N,secs);msg+=' Nowy rekord!';}
+  else msg+=' Rekord: '+fmt(best)+'.';
+  $('bestNow').textContent=fmt(Math.min(best||secs,secs));
+  $('winText').textContent=msg;refreshBest();
+  sfx('win');setTimeout(()=>$('win').classList.remove('hidden'),500);
+}
+
+function click(i,rightClick){
+  if(won) return;
+  startMusic();
+  if(rightClick){
+    if(isTree[i])return;
+    if(state[i]===2)removeBear(i);
+    state[i]=state[i]===1?0:1;sfx('x');render();return;
+  }
+  if(tool==='link'){
+    if(isTree[i]){
+      if(sel!==null&&adjTrees(sel).includes(i)){setLink(sel,i);sel=null;sfx('link');}
+      else if(tLink.has(i)){wLink.delete(tLink.get(i));tLink.delete(i);sfx('unlink');}
+    } else if(state[i]===2){sel=(sel===i)?null:i;}
+    render();return;
+  }
+  if(isTree[i]){
+    if(sel!==null&&adjTrees(sel).includes(i)){setLink(sel,i);sel=null;sfx('link');render();}
+    return;
+  }
+  sel=null;
+  if(tool==='bear'){
+    if(state[i]===2){removeBear(i);sfx('unlink');}
+    else{state[i]=0;putBear(i);}
+  } else {
+    if(state[i]===2)removeBear(i);
+    state[i]=state[i]===1?0:1;sfx('x');
+  }
+  render();
+}
+$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)click(+c.dataset.i,false);});
+$('board').addEventListener('contextmenu',e=>{e.preventDefault();const c=e.target.closest('.cell');if(c)click(+c.dataset.i,true);});
+
+document.querySelectorAll('.lvl').forEach(b=>b.addEventListener('click',()=>{startMusic();startGame(b.dataset.level);}));
+document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{
+  tool=b.dataset.tool;sel=null;
+  document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));render();
+}));
+$('btnClear').addEventListener('click',()=>{if(won)return;resetState();render();});
+$('btnNew').addEventListener('click',()=>startGame(level));
+$('btnAgain').addEventListener('click',()=>startGame(level));
+function toMenu(){clearInterval(timerId);$('win').classList.add('hidden');$('game').classList.add('hidden');$('menu').classList.remove('hidden');refreshBest();}
+$('btnMenu').addEventListener('click',toMenu);
+$('btnWinMenu').addEventListener('click',toMenu);
+$('btnMusic').addEventListener('click',()=>{
+  musicOn=!musicOn;$('btnMusic').textContent='Muzyka: '+(musicOn?'wł.':'wył.');
+  if(musicOn)startMusic();else stopMusic();
+});
+$('btnSfx').addEventListener('click',()=>{
+  sfxOn=!sfxOn;$('btnSfx').textContent='Dźwięki: '+(sfxOn?'wł.':'wył.');
+});
+</script>
+</body>
+</html>
